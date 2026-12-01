@@ -1,4 +1,5 @@
 #include "m2.h"
+#include "slot.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -124,7 +125,22 @@ int cache_flush(cache *c)
     return pager_sync(c->pg);
 }
 
-int cache_insert(cache *c, uint32_t n_pg, const reg *r)
+// new cache_insert
+int cache_insert(cache *c, uint32_t n_pg, const uint8_t *rec, uint16_t len)
+{
+    page *p = cache_fix(c, n_pg);
+    if (!p) return -1;
+
+    if (p->hdr.free_end == 0)                   /* all-zero page from pager_alloc: first use */
+        page_init(p, n_pg);
+
+    int slot = slot_insert(p, rec, len);        /* -1 = does not fit in this page */
+    cache_unfix(c, n_pg, slot >= 0);            /* dirty only if something changed */
+    return slot;
+}
+
+// old cache_insert
+/* int cache_insert(cache *c, uint32_t n_pg, const reg *r)
 {
     page *p = cache_fix(c, n_pg); // pin 
     if (!p) { perror("cache_insert: cache_fix"); return -1; }
@@ -145,8 +161,28 @@ int cache_insert(cache *c, uint32_t n_pg, const reg *r)
 
     cache_unfix(c, n_pg, true); // unpin + mark as dirty
     return slot;
+} */
+
+// new cache_get 
+// copies the record out, so the caller never holds a pointer into a frame that may be evicted 
+int cache_get(cache *c, uint32_t n_pg, int slot, uint8_t *out, uint16_t cap)
+{
+    page *p = cache_fix(c, n_pg);
+    if (!p) return -1;
+
+    const uint8_t *rec;
+    uint16_t len;
+    int ret = -1;
+    if (slot_get(p, slot, &rec, &len) == 0 && len <= cap) {
+        memcpy(out, rec, len);
+        ret = len;
+    }
+    cache_unfix(c, n_pg, false); // only read: not dirty 
+    return ret;
 }
 
+// old cache_get
+/* 
 int cache_get(cache *c, uint32_t n_pg, int slot, reg *out)
 {
     page *p = cache_fix(c, n_pg);
@@ -161,8 +197,19 @@ int cache_get(cache *c, uint32_t n_pg, int slot, reg *out)
     cache_unfix(c, n_pg, false); // only read: not dirty
     return 0;
 }
+ */
 
-// a useful helper 
+int cache_delete(cache *c, uint32_t n_pg, int slot)
+{
+    page *p = cache_fix(c, n_pg);
+    if (!p) return -1;
+
+    int ret = slot_delete(p, slot);
+    cache_unfix(c, n_pg, ret == 0);
+    return ret;
+}
+
+// a useful helper for debugging this "class" 
 void cache_dump(const cache *c)
 {
     for (uint32_t i = 0; i < c->capacity; i++) 
