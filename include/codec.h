@@ -3,6 +3,18 @@
 #define CODEC_H
 #include <stdint.h>
 
+// little-endian on disk (CPU defined)
+
+static inline void put16(uint8_t *p, uint16_t v)
+{
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+}
+
+static inline uint16_t get16(const uint8_t *p)
+{
+    return (uint16_t)((unsigned)p[0] | (unsigned)p[1] << 8);
+}
 static inline void put32(uint8_t *p, uint32_t v)
 {
     p[0] = (uint8_t)v;
