@@ -1,6 +1,7 @@
 obj/
 bin/
 misc/
+old/
 *.o
 *.obj
 *.exe
