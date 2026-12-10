@@ -126,7 +126,7 @@ int main(void)
 
     // parser -> catalog schema -> row.c: the same 19 and 23 byte rows as in the M7 guide
     ast_node *a = NULL;
-    OK(run("INSERT INTO aluno VALUES (1, 'Joao', 'BCC', NULL);", &a) == GOOD);
+    OK(run("INSERT INTO aluno VALUES (1, 'Rafael', 'BCC', NULL);", &a) == GOOD);
     OK(a->values[0].kind == AV_NUM && a->values[1].kind == AV_STR && a->values[3].kind == AV_NULL);
     value v[ROW_MAX_COLS], back[ROW_MAX_COLS];
     uint8_t buf[256];
@@ -134,7 +134,7 @@ int main(void)
     int n = row_encode(&t->sc, v, buf, sizeof buf);
     OK(n == 19 && buf[0] == 0x08);
     OK(row_decode(&t->sc, buf, (uint16_t)n, back) == 0);
-    OK(back[0].num == 1 && back[3].is_null && back[1].len == 6 && memcmp(back[1].str, "Joao", 4) == 0);
+    OK(back[0].num == 1 && back[3].is_null && back[1].len == 6 && memcmp(back[1].str, "Rafael", 4) == 0);
     ast_free(a);
 
     OK(run("INSERT INTO aluno VALUES (2,'Ana','ES','a@b.c')", &a) == GOOD);
